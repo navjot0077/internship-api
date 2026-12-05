@@ -22,3 +22,14 @@ internship-api/
 ├── .env.example          # Environment variable template (no secrets)
 ├── .gitignore
 └── package.json
+
+## Frontend Integration & Security (Task 04)
+
+- **Connected Frontend (`public/`):** Served directly at `http://localhost:3000` with live search, work-mode filtering, loading/error/retry states, and a client- + server-validated application modal.
+- **Security Controls:** Protected with `helmet` headers, `express-rate-limit`, `100kb` JSON body limits, XSS-safe DOM rendering, and parameterized SQLite queries. See `SECURITY.md` for the full checklist.
+
+## Automated Test Report
+
+Run the integration and security test suite with:
+```bash
+npm test

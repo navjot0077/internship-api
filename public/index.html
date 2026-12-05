@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Internship Board</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <h1>Student Internship Board</h1>
+      <p class="subtitle">Live listings connected to your secure Node.js + SQLite API</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Search and Filter Controls -->
+    <section class="controls" aria-label="Filter internships">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search by title, skill, or location..."
+        aria-label="Search internships"
+      />
+      <select id="modeFilter" aria-label="Filter by work mode">
+        <option value="">All Modes</option>
+        <option value="Remote">Remote</option>
+        <option value="Hybrid">Hybrid</option>
+        <option value="On-site">On-site</option>
+      </select>
+      <button id="refreshBtn" type="button" class="btn-secondary">Refresh</button>
+    </section>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="status-box hidden" role="status">
+      Loading internships from API...
+    </div>
+
+    <!-- Error + Retry State -->
+    <div id="errorState" class="status-box error-box hidden" role="alert">
+      <p id="errorMessage">Could not load internships.</p>
+      <button id="retryBtn" type="button" class="btn-primary">Retry</button>
+    </div>
+
+    <!-- Internship Cards Grid -->
+    <section id="internshipList" class="grid" aria-live="polite"></section>
+  </main>
+
+  <!-- Application Modal -->
+  <div id="applyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Apply for Internship</h2>
+        <button id="closeModalBtn" type="button" class="close-btn" aria-label="Close form">&times;</button>
+      </div>
+
+      <form id="applyForm" novalidate>
+        <input type="hidden" id="internshipIdInput" />
+
+        <div class="form-group">
+          <label for="applicantName">Full Name *</label>
+          <input type="text" id="applicantName" name="applicant_name" required minlength="2" placeholder="e.g., Asha Verma" />
+          <small class="field-error" id="nameError"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="applicantEmail">Email Address *</label>
+          <input type="email" id="applicantEmail" name="applicant_email" required placeholder="e.g., asha@example.com" />
+          <small class="field-error" id="emailError"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="portfolioUrl">Portfolio / GitHub URL (optional)</label>
+          <input type="url" id="portfolioUrl" name="portfolio_url" placeholder="https://github.com/username" />
+          <small class="field-error" id="urlError"></small>
+        </div>
+
+        <div id="formFeedback" class="feedback hidden" role="alert"></div>
+
+        <div class="form-actions">
+          <button type="button" id="cancelBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" id="submitBtn" class="btn-primary">Submit Application</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,5 +1,8 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const { getDb } = require('./database');
@@ -12,8 +15,44 @@ const {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// 1. Security headers (Helmet)
+app.use(helmet());
+
+// 2. CORS and JSON body parsing (with size limit to prevent huge payload attacks)
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
+
+// 3. Rate limiters
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // max 100 requests per 15 mins per IP
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    error: { message: 'Too many requests. Please try again later.' },
+    data: null,
+    pagination: null,
+  },
+});
+
+const applyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // stricter limit for application submissions
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    error: { message: 'Too many application attempts. Please wait before trying again.' },
+    data: null,
+    pagination: null,
+  },
+});
+
+app.use('/api', apiLimiter);
+
+// 4. Serve frontend files from the "public" folder
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 // Safe request logger: logs method, path, status, and duration only (no PII or secrets)
 app.use((req, res, next) => {
@@ -139,7 +178,6 @@ app.post('/api/internships', async (req, res) => {
 
     const db = await getDb();
 
-    // Use provided ID or generate next sequential INT-xxx ID
     let id = req.body.id ? String(req.body.id).trim() : null;
     if (!id) {
       const countRow = await db.get('SELECT COUNT(*) as count FROM internships');
@@ -236,8 +274,8 @@ app.delete('/api/internships/:id', async (req, res) => {
   }
 });
 
-// 6. APPLY: Submit a student application to an internship
-app.post('/api/internships/:id/apply', async (req, res) => {
+// 6. APPLY: Submit a student application to an internship (with stricter rate limit)
+app.post('/api/internships/:id/apply', applyLimiter, async (req, res) => {
   try {
     const db = await getDb();
     const internship = await db.get('SELECT * FROM internships WHERE id = ?', [req.params.id]);
@@ -259,7 +297,6 @@ app.post('/api/internships/:id/apply', async (req, res) => {
     const email = req.body.applicant_email.trim().toLowerCase();
     const portfolioUrl = req.body.portfolio_url ? req.body.portfolio_url.trim() : null;
 
-    // Check for duplicate application before inserting
     const duplicate = await db.get(
       'SELECT id FROM applications WHERE internship_id = ? AND LOWER(applicant_email) = ?',
       [req.params.id, email]
@@ -288,8 +325,8 @@ app.post('/api/internships/:id/apply', async (req, res) => {
   }
 });
 
-// Handle unknown routes cleanly
-app.use((req, res) => {
+// Handle unknown API routes cleanly
+app.use('/api', (req, res) => {
   return sendError(res, 404, `Route ${req.method} ${req.path} not found.`);
 });
 
@@ -301,6 +338,10 @@ app.use((err, req, res, next) => {
   return sendError(res, 500, 'Unexpected server error.');
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
