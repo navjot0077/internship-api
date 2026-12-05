@@ -87,8 +87,21 @@ function sendError(res, statusCode, message, details = null) {
 }
 
 // Health check
-app.get('/api/health', (req, res) => {
-  return sendSuccess(res, 200, { ok: true, service: 'internship-api' });
+// Health check (verifies DB connectivity and reports uptime)
+app.get('/api/health', async (req, res) => {
+  try {
+    const db = await getDb();
+    await db.get('SELECT 1');
+    return sendSuccess(res, 200, {
+      ok: true,
+      service: 'internship-api',
+      database: 'connected',
+      uptime_seconds: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    return sendError(res, 503, 'Service unavailable: database check failed.');
+  }
 });
 
 // 1. LIST internships (supports search, domain/mode filters, and pagination)

@@ -206,6 +206,17 @@ refreshBtn.addEventListener('click', loadInternships);
 retryBtn.addEventListener('click', loadInternships);
 closeModalBtn.addEventListener('click', closeModal);
 cancelBtn.addEventListener('click', closeModal);
+// Accessibility: close modal on Escape key or clicking outside
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !applyModal.classList.contains('hidden')) {
+    closeModal();
+  }
+});
 
+applyModal.addEventListener('click', (e) => {
+  if (e.target === applyModal) {
+    closeModal();
+  }
+});
 // Initial load
 loadInternships();
