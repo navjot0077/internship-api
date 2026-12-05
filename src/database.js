@@ -22,7 +22,8 @@ async function initDb() {
 
   const row = await db.get('SELECT COUNT(*) as count FROM internships');
   if (row.count === 0 && fs.existsSync(SEED_PATH)) {
-    const seedData = JSON.parse(fs.readFileSync(SEED_PATH, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(SEED_PATH, 'utf8'));
+    const seedData = Array.isArray(parsed) ? parsed : (parsed.internships || []);
     for (const item of seedData) {
       await db.run(
         `INSERT OR IGNORE INTO internships
